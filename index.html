@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="时序 Dayflow —— 一款为触屏而生的开源日程规划工具。拖动即可安排，支持桌面浮窗与离线使用。">
+  <meta name="theme-color" content="#f2ede4">
+  <meta name="color-scheme" content="light dark">
+  <title>时序 Dayflow · 日程规划</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/app.css">
+  <script>
+    // 在首帧前确定主题，避免闪烁。
+    try {
+      var mode = 'auto';
+      try {
+        var saved = JSON.parse(localStorage.getItem('dayflow.settings.v1') || '{}');
+        if (saved && saved.theme) mode = saved.theme;
+      } catch (_) {}
+      var bridge = window.DayflowNative;
+      var systemDark = bridge && typeof bridge.isSystemDark === 'function'
+        ? bridge.isSystemDark()
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var dark = mode === 'dark' || (mode === 'auto' && systemDark);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#171613' : '#f2ede4';
+    } catch (_) {}
+  </script>
+  <script defer src="assets/lunar.js"></script>
+  <script defer src="assets/js/version.js"></script>
+  <script defer src="assets/js/config.js"></script>
+  <script defer src="assets/js/date.js"></script>
+  <script defer src="assets/js/anniversary.js"></script>
+  <script defer src="assets/js/store.js"></script>
+  <script defer src="assets/js/dom.js"></script>
+  <script defer src="assets/js/render.js"></script>
+  <script defer src="assets/js/drag.js"></script>
+  <script defer src="assets/js/editor.js"></script>
+  <script defer src="assets/js/pip.js"></script>
+  <script defer src="assets/js/ics.js"></script>
+  <script defer src="assets/js/backup.js"></script>
+  <script defer src="assets/js/sync.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.16.4.5.77 1 .99.34.14.7.21 1.1.21h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5.8Z"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 17v3h16v-3"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 8v6m0 0 2.5-2.5M12 14l-2.5-2.5M8 17h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.8 3.2 7.4 8 8-4.8.6-7.4 3.2-8 8-.6-4.8-3.2-7.4-8-8 4.8-.6 7.4-3.2 8-8Z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a4.2 4.2 0 0 0 .7-8.3A6.2 6.2 0 0 0 6.3 9.2 4.7 4.7 0 0 0 7 18.5Z"/><path d="m9.5 13 2 2 3.5-3.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-4M4 5v6h6M4 13a8 8 0 0 0 14.8 4M20 19v-6h-6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.2-5.8 7-5.8s6.4 2 7 5.8"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <div class="drawer-scrim" id="drawerScrim" hidden></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="侧边栏">
+      <div class="sidebar-top">
+        <a class="brand" href="./" aria-label="时序 Dayflow 首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M11 13.5h18M11 20h12M11 26.5h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="26.5" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </span>
+          <span class="brand-type">
+            <strong>时序</strong>
+            <em>DAYFLOW</em>
+          </span>
+        </a>
+        <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="关闭侧边栏">
+          <svg><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <button class="new-event-btn" id="newEventBtn" type="button">
+        <svg><use href="#i-plus"/></svg>
+        <span>新建日程</span>
+        <kbd>N</kbd>
+      </button>
+
+      <section class="mini-month" aria-label="月历">
+        <div class="mini-month-head">
+          <button class="mini-title" id="miniMonthTitle" type="button" title="回到本月"></button>
+          <div class="mini-nav">
+            <button class="icon-btn tiny" id="miniPrev" type="button" aria-label="上个月"><svg><use href="#i-left"/></svg></button>
+            <button class="icon-btn tiny" id="miniNext" type="button" aria-label="下个月"><svg><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+        <div class="mini-weekdays" id="miniWeekdays" aria-hidden="true"></div>
+        <div class="mini-grid" id="miniGrid"></div>
+      </section>
+
+      <section class="upcoming" aria-labelledby="upcomingTitle">
+        <div class="section-label">
+          <h2 id="upcomingTitle">接下来</h2>
+          <span class="section-count" id="upcomingCount"></span>
+        </div>
+        <div class="upcoming-list" id="upcomingList"></div>
+      </section>
+
+      <div class="sidebar-foot">
+        <div class="utility-row">
+          <button class="utility-btn" id="pipBtn" type="button" title="把今日日程放进桌面浮窗">
+            <svg><use href="#i-window"/></svg>
+            <span>浮窗</span>
+          </button>
+          <button class="utility-btn" id="themeBtn" type="button" title="切换明暗主题">
+            <svg class="theme-icon"><use href="#i-moon"/></svg>
+            <span id="themeLabel">主题</span>
+          </button>
+          <button class="utility-btn sync-utility" id="syncBtn" type="button" title="账户与同步">
+            <svg><use href="#i-cloud"/></svg>
+            <span>同步</span><span class="sync-conflict-indicator" data-sync-conflict hidden>有冲突</span>
+            <i class="sync-indicator" id="syncIndicator" aria-hidden="true"></i>
+          </button>
+          <button class="utility-btn" id="settingsBtn" type="button" title="设置与数据">
+            <svg><use href="#i-settings"/></svg>
+            <span>设置</span>
+          </button>
+        </div>
+        <p class="local-note"><span class="status-dot"></span>数据默认仅保存在本机 · 离线可用</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="title-row">
+          <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开侧边栏" aria-expanded="false">
+            <svg><use href="#i-menu"/></svg>
+          </button>
+          <div class="title-block">
+            <p class="eyebrow" id="headerEyebrow"></p>
+            <h1 id="headerTitle"></h1>
+            <p class="header-sub" id="headerSub"></p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="conflict-notice" id="conflictNotice" type="button" hidden>处理同步冲突</button>
+          <button class="icon-btn undo-btn" id="undoBtn" type="button" aria-label="没有可撤销的操作" aria-keyshortcuts="Control+Z" title="没有可撤销的操作" disabled>
+            <svg><use href="#i-undo"/></svg>
+          </button>
+          <div class="view-switch" role="tablist" aria-label="切换视图">
+            <button type="button" role="tab" id="view-day" data-view="day" aria-controls="calViewport" aria-selected="false">日</button>
+            <button type="button" role="tab" id="view-week" data-view="week" aria-controls="calViewport" aria-selected="true">周</button>
+            <button type="button" role="tab" id="view-agenda" data-view="agenda" aria-controls="agendaView" aria-selected="false">议程</button>
+            <button type="button" role="tab" id="view-year" data-view="year" aria-controls="yearView" aria-selected="false">全年</button>
+          </div>
+          <div class="nav-cluster" aria-label="日期导航">
+            <button class="icon-btn" id="prevBtn" type="button" aria-label="上一段"><svg><use href="#i-left"/></svg></button>
+            <button class="today-btn" id="todayBtn" type="button">今天</button>
+            <button class="icon-btn" id="nextBtn" type="button" aria-label="下一段"><svg><use href="#i-right"/></svg></button>
+          </div>
+          <button class="btn primary add-btn" id="addEventBtn" type="button">
+            <svg><use href="#i-plus"/></svg>
+            <span>新建</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="calendar-panel" id="calendarPanel" aria-label="日程视图">
+        <div class="cal-viewport" id="calViewport" role="tabpanel" aria-labelledby="view-week">
+          <div class="cal-surface" id="calSurface">
+            <div class="cal-head" id="calHead">
+              <div class="head-gutter"><span class="timezone-label">TIME</span></div>
+              <div class="head-days" id="headDays"></div>
+            </div>
+            <div class="cal-body" id="calBody">
+              <div class="time-ruler" id="timeRuler" aria-hidden="true"></div>
+              <div class="day-grid" id="dayGrid"></div>
+            </div>
+          </div>
+        </div>
+        <div class="agenda-view" id="agendaView" role="tabpanel" aria-labelledby="view-agenda" hidden></div>
+        <div class="year-view" id="yearView" role="tabpanel" aria-labelledby="view-year" hidden></div>
+      </section>
+
+      <div class="panel-foot">
+        <p><span class="status-dot"></span><span id="footStatus">所有更改会自动保存</span></p>
+        <p class="touch-hint">长按日程复制/剪切 · 拖动移动 · 上下边缘调时长</p>
+        <div class="table-zoom" id="tableZoomControl" role="group" aria-label="表格缩放 60%-240%（也可双指捏合）" title="双指捏合表格缩放，范围 60%-240%">
+          <button type="button" id="zoomOutBtn" aria-label="缩小表格">−</button>
+          <button type="button" id="zoomResetBtn" class="zoom-value" title="重置表格缩放"><span id="zoomValue">100%</span></button>
+          <button type="button" id="zoomInBtn" aria-label="放大表格">+</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <button class="fab" id="fab" type="button" aria-label="新建日程">
+    <svg><use href="#i-plus"/></svg>
+  </button>
+
+  <!-- 事件编辑 -->
+  <dialog class="sheet" id="eventDialog" aria-labelledby="eventDialogTitle">
+    <form class="sheet-form" id="eventForm" novalidate>
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow" id="eventKicker">新日程</p>
+          <h2 id="eventDialogTitle">安排一段时间</h2>
+        </div>
+        <button class="icon-btn" id="eventClose" type="button" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <label class="title-field">
+          <span class="sr-only">日程标题</span>
+          <input id="eventTitle" type="text" maxlength="80" placeholder="要做什么？" autocomplete="off">
+        </label>
+
+        <div class="field-grid">
+          <label class="field field-date">
+            <span>日期</span>
+            <input id="eventDate" type="date" required>
+            <small class="field-lunar" id="eventLunarHint">农历—</small>
+          </label>
+          <label class="field">
+            <span>开始</span>
+            <input id="eventStart" type="time" step="60" required>
+          </label>
+          <label class="field">
+            <span>结束</span>
+            <input id="eventEnd" type="time" step="60" required>
+          </label>
+        </div>
+
+        <div class="duration-chips" id="durationChips" aria-label="快捷时长">
+          <button type="button" data-duration="30">30 分</button>
+          <button type="button" data-duration="60">1 小时</button>
+          <button type="button" data-duration="90">1.5 小时</button>
+          <button type="button" data-duration="120">2 小时</button>
+        </div>
+
+        <fieldset class="color-field">
+          <legend>标签颜色</legend>
+          <div class="swatches" id="swatches">
+            <label class="swatch color-coral"><input type="radio" name="color" value="coral" aria-label="朱砂"><span title="朱砂"></span></label>
+            <label class="swatch color-sage"><input type="radio" name="color" value="sage" aria-label="苔绿"><span title="苔绿"></span></label>
+            <label class="swatch color-sky"><input type="radio" name="color" value="sky" aria-label="雾蓝"><span title="雾蓝"></span></label>
+            <label class="swatch color-amber"><input type="radio" name="color" value="amber" aria-label="麦金"><span title="麦金"></span></label>
+            <label class="swatch color-violet"><input type="radio" name="color" value="violet" aria-label="紫藤"><span title="紫藤"></span></label>
+          </div>
+        </fieldset>
+
+        <label class="field notes-field">
+          <span>备注</span>
+          <textarea id="eventNotes" rows="3" maxlength="500" placeholder="地点、准备事项，或一句提醒…"></textarea>
+        </label>
+
+        <p class="form-error" id="eventError" role="alert" hidden></p>
+        <p class="conflict-hint" id="conflictHint" hidden></p>
+      </div>
+      <footer class="sheet-actions">
+        <button class="btn ghost danger-text" id="eventDelete" type="button" hidden>
+          <svg><use href="#i-trash"/></svg><span>删除</span>
+        </button>
+        <div class="actions-right">
+          <button class="btn ghost" id="eventCancel" type="button">取消</button>
+          <button class="btn primary" id="eventSave" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 纪念日 -->
+  <dialog class="sheet anniversary-sheet" id="anniversaryDialog" aria-labelledby="anniversaryDialogTitle">
+    <form class="sheet-form" id="anniversaryForm" novalidate>
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow" id="anniversaryKicker">ANNIVERSARY</p>
+          <h2 id="anniversaryDialogTitle">新建纪念日</h2>
+        </div>
+        <button class="icon-btn" id="anniversaryClose" type="button" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <label class="title-field">
+          <span class="sr-only">纪念日名称</span>
+          <input id="anniversaryTitle" type="text" maxlength="60" placeholder="例如：结婚纪念日" autocomplete="off">
+        </label>
+
+        <div class="field-grid anniversary-fields">
+          <label class="field">
+            <span>历法</span>
+            <select id="anniversaryCalendar">
+              <option value="solar">公历</option>
+              <option value="lunar">农历</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>月份</span>
+            <select id="anniversaryMonth"></select>
+          </label>
+          <label class="field">
+            <span>日期</span>
+            <select id="anniversaryDay"></select>
+          </label>
+        </div>
+
+        <label class="check-row" id="anniversaryLeapField" hidden>
+          <input type="checkbox" id="anniversaryLeap">
+          <span>闰月（当年没有该闰月时，按同月同日）</span>
+        </label>
+
+        <div class="field-grid anniversary-fields">
+          <label class="field">
+            <span>起始年份（按所选历法）</span>
+            <input id="anniversarySince" type="number" min="1900" max="2100" placeholder="如 2015">
+          </label>
+          <label class="field">
+            <span>提前提醒</span>
+            <select id="anniversaryAdvance">
+              <option value="0">当天</option>
+              <option value="1">提前 1 天</option>
+              <option value="3">提前 3 天</option>
+              <option value="7">提前 7 天</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="anniversaryRemind" checked>
+          <span>每年提醒（应用打开时检查）</span>
+        </label>
+
+        <p class="anniversary-preview" id="anniversaryPreview">选择日期后显示下一次对应日期</p>
+
+        <fieldset class="color-field">
+          <legend>标记颜色</legend>
+          <div class="swatches" id="anniversarySwatches">
+            <label class="swatch color-coral"><input type="radio" name="annivColor" value="coral" aria-label="朱砂"><span title="朱砂"></span></label>
+            <label class="swatch color-sage"><input type="radio" name="annivColor" value="sage" aria-label="苔绿"><span title="苔绿"></span></label>
+            <label class="swatch color-sky"><input type="radio" name="annivColor" value="sky" aria-label="雾蓝"><span title="雾蓝"></span></label>
+            <label class="swatch color-amber"><input type="radio" name="annivColor" value="amber" aria-label="麦金"><span title="麦金"></span></label>
+            <label class="swatch color-violet"><input type="radio" name="annivColor" value="violet" aria-label="紫藤"><span title="紫藤"></span></label>
+          </div>
+        </fieldset>
+
+        <label class="field notes-field">
+          <span>备注</span>
+          <textarea id="anniversaryNotes" rows="3" maxlength="300" placeholder="想记住的原因、礼物清单…"></textarea>
+        </label>
+
+        <p class="form-error" id="anniversaryError" role="alert" hidden></p>
+      </div>
+      <footer class="sheet-actions">
+        <button class="btn ghost danger-text" id="anniversaryDelete" type="button" hidden>
+          <svg><use href="#i-trash"/></svg><span>删除</span>
+        </button>
+        <div class="actions-right">
+          <button class="btn ghost" id="anniversaryCancel" type="button">取消</button>
+          <button class="btn primary" type="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 设置 -->
+  <dialog class="sheet settings-sheet" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="sheet-form">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">PREFERENCES</p>
+          <h2 id="settingsTitle">设置</h2>
+        </div>
+        <button class="icon-btn" id="settingsClose" type="button" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body settings-body">
+        <section class="setting-group">
+          <h3>外观</h3>
+          <div class="setting-row">
+            <span>主题</span>
+            <div class="segmented small" id="themeOptions" role="group" aria-label="主题">
+              <button type="button" data-theme-mode="light">明亮</button>
+              <button type="button" data-theme-mode="dark">深色</button>
+              <button type="button" data-theme-mode="auto">跟随系统</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <h3>日历</h3>
+          <div class="setting-row">
+            <span>每周起始</span>
+            <div class="segmented small" id="weekStartOptions" role="group" aria-label="每周起始日">
+              <button type="button" data-week-start="1">周一</button>
+              <button type="button" data-week-start="0">周日</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>默认时长</span>
+            <select id="defaultDuration" class="select" aria-label="默认日程时长">
+              <option value="30">30 分钟</option>
+              <option value="45">45 分钟</option>
+              <option value="60">1 小时</option>
+              <option value="90">1.5 小时</option>
+              <option value="120">2 小时</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <h3>账户与同步</h3>
+          <div class="setting-links">
+            <button type="button" class="setting-link" id="settingsSyncBtn">
+              <span class="setting-icon"><svg><use href="#i-cloud"/></svg></span>
+              <span><strong id="settingsSyncTitle">登录账户</strong><small id="settingsSyncSub">在手机与电脑之间同步日程</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="setting-group window-settings" id="windowSettings">
+          <h3>窗口与应用</h3>
+          <div class="setting-links">
+            <button type="button" class="setting-link" id="settingsPip">
+              <span class="setting-icon"><svg><use href="#i-window"/></svg></span>
+              <span><strong>桌面浮窗</strong><small>让今日安排始终浮在其他窗口上方</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+            <button type="button" class="setting-link" id="installBtn" hidden>
+              <span class="setting-icon"><svg><use href="#i-install"/></svg></span>
+              <span><strong>安装为独立应用</strong><small>以独立窗口运行，可固定到任务栏</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+            <button type="button" class="setting-link" id="popupBtn">
+              <span class="setting-icon"><svg><use href="#i-window"/></svg></span>
+              <span><strong>在独立窗口中打开</strong><small>使用浏览器弹窗，适合双屏并排</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <h3>数据</h3>
+          <div class="setting-links">
+            <button type="button" class="setting-link" id="exportJsonBtn">
+              <span class="setting-icon"><svg><use href="#i-download"/></svg></span>
+              <span><strong>导出 JSON 备份</strong><small>包含全部日程，可再次导入</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+            <button type="button" class="setting-link" id="exportIcsBtn">
+              <span class="setting-icon"><svg><use href="#i-calendar"/></svg></span>
+              <span><strong>导出 .ics 日历</strong><small>导入系统日历或其他日历应用</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+            <button type="button" class="setting-link" id="importJsonBtn">
+              <span class="setting-icon"><svg><use href="#i-upload"/></svg></span>
+              <span><strong>导入备份</strong><small>从 JSON 文件恢复日程</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+            <button type="button" class="setting-link danger-link" id="clearDataBtn">
+              <span class="setting-icon"><svg><use href="#i-trash"/></svg></span>
+              <span><strong>清空全部日程</strong><small>清空后可撤回，仍建议先导出备份</small></span>
+              <svg class="chev"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </section>
+
+        <section class="shortcut-section">
+          <h3>快捷键</h3>
+          <dl class="shortcuts">
+            <div><dt>新建日程</dt><dd><kbd>N</kbd></dd></div>
+            <div><dt>撤回上一步</dt><dd><kbd>Ctrl</kbd><kbd>Z</kbd></dd></div>
+            <div><dt>回到今天</dt><dd><kbd>T</kbd></dd></div>
+            <div><dt>切换视图</dt><dd><kbd>D</kbd><kbd>W</kbd><kbd>A</kbd><kbd>Y</kbd></dd></div>
+            <div><dt>前后浏览</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
+          </dl>
+        </section>
+
+        <p class="about-line"><strong>时序 Dayflow</strong> <span id="aboutVersion"></span> · <span id="aboutPlatform">网页</span> · MIT License<br>自托管账户可选，日程默认只保存在本机。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 账户与同步 -->
+  <dialog class="sheet sync-sheet" id="syncDialog" aria-labelledby="syncTitle">
+    <div class="sheet-form">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">ACCOUNT &amp; SYNC</p>
+          <h2 id="syncTitle">账户与同步</h2>
+        </div>
+        <button class="icon-btn" id="syncClose" type="button" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <section id="syncLoggedOut">
+          <div class="sync-intro">
+            <span class="sync-hero-icon"><svg><use href="#i-cloud"/></svg></span>
+            <div>
+              <h3>让时间在设备之间流动</h3>
+              <p>登录你自己托管的 Dayflow 服务器，手机与电脑共用同一份日程。</p>
+            </div>
+          </div>
+
+          <label class="field sync-field">
+            <span>同步服务器</span>
+            <input id="syncServerUrl" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="http://192.168.1.10:8787">
+          </label>
+          <p class="sync-server-help" id="syncServerHelp">手机与电脑连接同一 Wi-Fi，填写电脑的局域网地址。</p>
+
+          <div class="sync-fields">
+            <label class="field">
+              <span>邮箱</span>
+              <input id="syncEmail" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="you@example.com">
+            </label>
+            <label class="field">
+              <span>密码</span>
+              <input id="syncPassword" type="password" autocomplete="current-password" placeholder="至少 8 个字符">
+            </label>
+            <label class="field" id="syncNameField" hidden>
+              <span>昵称（可选）</span>
+              <input id="syncName" type="text" maxlength="40" autocomplete="nickname" placeholder="怎么称呼你">
+            </label>
+          </div>
+
+          <p class="form-error" id="syncFormError" role="alert" hidden></p>
+          <div class="sync-links">
+            <button class="link-button" id="syncModeToggle" type="button">还没有账户？注册</button>
+            <button class="link-button" id="syncTestBtn" type="button">测试连接</button>
+          </div>
+          <button class="btn primary sync-submit" id="syncSubmitBtn" type="button">登录并同步</button>
+          <p class="sync-privacy">账户数据只保存在你的服务器。密码使用 PBKDF2 哈希存储，同步令牌只保存哈希。</p>
+        </section>
+
+        <section id="syncLoggedIn" hidden>
+          <div class="sync-account-card">
+            <span class="sync-avatar" id="syncAvatar">时</span>
+            <span class="sync-account-info">
+              <strong id="syncUserName">Dayflow User</strong>
+              <span id="syncUserEmail">user@example.com</span>
+            </span>
+            <span class="sync-badge" id="syncStateBadge">已连接</span>
+          </div>
+          <div class="sync-meta-row">
+            <span>服务器</span>
+            <strong id="syncServerLabel">—</strong>
+          </div>
+          <div class="sync-meta-row">
+            <span>上次同步</span>
+            <strong id="syncLastLabel">尚未同步</strong>
+          </div>
+          <p class="sync-status" id="syncStatusText">已登录，可以开始同步。</p>
+          <button class="btn primary sync-submit" id="syncNowBtn" type="button">
+            <svg><use href="#i-refresh"/></svg><span>立即同步</span>
+          </button>
+          <label class="sync-toggle">
+            <input id="syncAutoToggle" type="checkbox">
+            <span>自动同步</span>
+          </label>
+          <button class="link-button sync-logout" id="syncLogoutBtn" type="button">退出登录</button>
+          <p class="sync-privacy">同步以整库版本为单位。两端同时修改时会弹出冲突选择，不会静默覆盖任何一边。</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 同步冲突 -->
+  <dialog class="sheet sync-conflict-sheet" id="syncConflictDialog" aria-labelledby="syncConflictTitle">
+    <div class="sheet-form">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">SYNC CONFLICT</p>
+          <h2 id="syncConflictTitle">发现同步冲突</h2>
+        </div>
+      </header>
+      <div class="sheet-body">
+        <p class="sync-conflict-copy" id="syncConflictCopy">云端和本机自上次同步后都有修改。请选择保留哪一份，另一份会被覆盖。</p>
+        <div class="sync-conflict-meta" id="syncConflictMeta"></div>
+      </div>
+      <footer class="sheet-actions sync-conflict-actions">
+        <button class="btn ghost" id="conflictLater" type="button">稍后处理</button>
+        <div class="actions-right">
+          <button class="btn" id="conflictCloud" type="button">保留云端</button>
+          <button class="btn primary" id="conflictLocal" type="button">保留本机</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="context-menu" id="contextMenu" role="menu" hidden></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastAction" hidden></button>
+    <button type="button" class="toast-close" id="toastClose" aria-label="关闭提示"><svg><use href="#i-x"/></svg></button>
+  </div>
+
+</body>
+</html>
