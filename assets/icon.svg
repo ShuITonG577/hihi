@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="时序 Dayflow">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e06a45"/>
+      <stop offset="1" stop-color="#c64f2d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="102" fill="none" stroke="#f9ede2" stroke-opacity=".16" stroke-width="4"/>
+  <g fill="none" stroke="#fbf3e7" stroke-width="30" stroke-linecap="round">
+    <path d="M126 164h260"/>
+    <path d="M126 256h174"/>
+    <path d="M126 348h98"/>
+    <circle cx="362" cy="348" r="56" stroke-width="28"/>
+  </g>
+</svg>

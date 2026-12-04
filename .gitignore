@@ -1,0 +1,29 @@
+# Local tool and build outputs
+.edge-test/
+node_modules/
+__pycache__/
+*.py[cod]
+*.log
+shot-*.png
+mobile/.build/
+mobile/android/assets/
+mobile/apk/
+desktop/.build/
+desktop/dist/
+
+# Packages, signing keys and private course data
+*.jks
+*.keystore
+*.apk
+Dayflow-Setup-*.exe
+Dayflow-*-win-x64.zip
+Dayflow-SHA256SUMS.txt
+/mobile/schedule_cells.json
+/mobile/schedule-seed.js
+
+# Runtime data
+/sync-server/data/*.db*
+
+# OS files
+.DS_Store
+Thumbs.db

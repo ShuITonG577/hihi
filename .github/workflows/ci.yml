@@ -1,0 +1,26 @@
+name: Dayflow CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: JavaScript and contrast tests
+        run: node --test tests/js/*.test.cjs
+      - name: Python sync server tests
+        run: python -m unittest discover -s tests/python -v
+      - name: Verify local links and version consistency
+        run: python tools/verify.py
