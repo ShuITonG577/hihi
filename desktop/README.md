@@ -27,4 +27,6 @@ powershell -ExecutionPolicy Bypass -File desktop/build-desktop.ps1 -NoRootCopy
 
 生成目录为 `desktop/dist`，构建脚本自动创建。安装包、便携包和 `SHA256SUMS.txt` 可一起分发。在该目录可执行 `sha256sum -c SHA256SUMS.txt`。版本来自 [version.json](../version.json)。正式发布可为两个 EXE 配置 Windows 代码签名。
 
+仅使用 Windows 自带工具时，可在生成目录运行 `Get-FileHash -Algorithm SHA256 -Path Dayflow-Setup-*.exe, Dayflow-*-win-x64.zip`，再与清单中的同名条目核对。
+
 [返回项目首页](../README.md) · [MIT 许可证](../LICENSE)

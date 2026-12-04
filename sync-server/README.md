@@ -23,8 +23,8 @@ python sync-server/server.py --host 0.0.0.0 --port 8787
 ## API 行为
 
 - 注册与登录按来源 IP 限流，登录同时按邮箱限流。密码使用 PBKDF2-HMAC-SHA256，数据库只保存会话令牌的哈希。
-- `GET /api/sync` 返回 `revision` 和 `data.events`。文件同步使用 `PUT /api/sync`，携带 `baseRevision`、`data.events` 和 Bearer 会话令牌。版本不匹配时返回 409 和服务器当前快照，客户端可选择保留哪一份。
-- 请求正文最大 2 MiB，每次最多 5,000 条日程。无效字段、日期和有不同内容的重复 ID 会被拒绝，完全相同的重复条目合并。含 JSON 正文的请求须提供 `Content-Length`。
+- 拉取和推送都通过 `Authorization: Bearer <token>` 提供会话令牌。`GET /api/sync` 返回 `revision` 和 `data.events`。`PUT /api/sync` 提交 `baseRevision` 和 `data.events`。版本不匹配时返回 409 和服务器当前快照，客户端可选择保留哪一份。
+- 请求正文最大 2 MiB，每次最多 5,000 条日程，超限返回 413。无效字段、日期和有不同内容的重复 ID 会被拒绝，完全相同的重复条目合并。发送 JSON 正文时须提供 `Content-Length`，缺失或使用分块传输时返回 411。
 - SQLite 使用 WAL。用 Ctrl+C 关闭独立服务，等待退出后即可复制数据库做离线备份。
 
 [返回项目首页](../README.md) · [Android 连接说明](../mobile/README.md) · [MIT 许可证](../LICENSE)

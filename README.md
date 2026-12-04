@@ -34,10 +34,14 @@ python sync-server/server.py
 
 ## 开发验收
 
+在仓库根目录使用 Node.js 24 和 Python 3.10+ 运行以下检查，无需安装测试依赖。
+
 ```powershell
 node --test tests/js/*.test.cjs
 python -m unittest discover -s tests/python -v
 python tools/verify.py
 ```
+
+GitHub Actions 在分支推送及 PR 时运行同一组检查。`tools/verify.py` 核对文档相对链接、网页资源路径、版本与源码清单。调整版本时，先修改 `version.json`，再运行 `python tools/verify.py --write-version` 更新浏览器使用的版本脚本。
 
 [版本来源](version.json) · [MIT 许可证](LICENSE)
